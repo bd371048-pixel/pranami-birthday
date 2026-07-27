@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Happy Birthday Pranami</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500;1,700&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
+  
+  html, body { 
+    width:100%; height:100%; overflow:hidden; 
+    background:#0a0b1a; touch-action:none; 
+    display:flex; align-items:center; justify-content:center; 
+    font-family:'Playfair Display', serif;
+  }
+
+  /* ---- Loading Screen ---- */
+  #loader {
+    position: fixed; inset:0; z-index:999;
+    background: #0a0b1a; color: #f7e3c8;
+    display: flex; align-items: center; justify-content: center;
+    font-style: italic; font-size: 15px; letter-spacing: 1px;
+    transition: opacity 0.8s ease, visibility 0.8s ease;
+  }
+  #loader.hidden { opacity: 0; visibility: hidden; }
+
+  #stage { 
+    position:relative; width:100%; height:100%; 
+    max-width:480px; max-height:920px; overflow:hidden; 
+    box-shadow: 0 0 50px rgba(0,0,0,0.8);
+    border-radius: 8px;
+  }
+  
+  canvas { position:absolute; top:0; left:0; width:100%; height:100%; transition:opacity .6s ease; }
+
+  /* ---- UI Control Buttons ---- */
+  .control-btn {
+    position: absolute; top: 18px; z-index: 10;
+    width: 36px; height: 36px; border-radius: 50%;
+    background: rgba(255,255,255,0.25); border: 1px solid rgba(255,255,255,0.4);
+    color: #fff; font-size: 14px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; backdrop-filter: blur(6px); transition: all 0.3s ease;
+  }
+  .control-btn:hover { background: rgba(255,255,255,0.4); transform: scale(1.08); }
+  #musicBtn { right: 18px; }
+  #fullscreenBtn { left: 18px; }
+
+  .layer { 
+    position:absolute; inset:0; display:flex; flex-direction:column; 
+    align-items:center; justify-content:center; opacity:0; 
+    pointer-events:none; transition:opacity .7s cubic-bezier(0.4, 0, 0.2, 1); 
+  }
+  .layer.show { opacity:1; }
+
+  /* ---- Aim scene text ---- */
+  #aimTop { position:absolute; top:12%; width:100%; text-align:center; opacity:0; transition:opacity .5s ease; }
+  #aimTop span { 
+    font-style:italic; font-size:16px; color:#a8506a; letter-spacing:1px; 
+    text-shadow: 0 2px 10px rgba(168, 80, 106, 0.2);
+  }
+  #aimBottom { position:absolute; bottom:9%; width:100%; text-align:center; transition:opacity .4s ease; }
+  #aimBottom .title { 
+    font-weight:600; font-size:28px; color:#3a2a22; 
+    text-shadow: 0 2px 8px rgba(58,42,34,0.15);
+  }
+  #hint { 
+    position:absolute; bottom:4%; width:100%; text-align:center; 
+    font-style:italic; font-size:13px; color:#b98a72; opacity:.8; 
+    letter-spacing:1px; animation: pulseHint 2s infinite ease-in-out;
+  }
+
+  @keyframes pulseHint {
+    0%, 100% { opacity: 0.5; transform: scale(0.98); }
+    50% { opacity: 0.95; transform: scale(1.02); }
+  }
+
+  /* ---- Wish scene ---- */
+  #sceneWish { background: radial-gradient(circle at 50% 30%, #e02f76 0%, #b8134f 45%, #7d0d3a 100%); }
+  #sceneWish .eyebrow { 
+    font-style:italic; font-size:15px; color:#f3c9d6; margin-bottom:12px; 
+    letter-spacing:1.5px; text-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  #sceneWish .title { 
+    font-weight:700; font-size:54px; line-height:1.05; color:#fff8f2; text-align:center; 
+    text-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    animation: wishScale 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  #sceneWish svg { margin:14px 0 18px; filter: drop-shadow(0 2px 6px rgba(255,209,102,0.4)); }
+  #sceneWish .name { 
+    font-weight:700; font-size:26px; letter-spacing:4px; color:#ffd9a8; margin-bottom:14px; 
+    animation: slowGlow 2.5s infinite alternate ease-in-out;
+  }
+  #sceneWish .subtitle { font-style:italic; font-size:15px; color:#f0c4d2; opacity:0.9; }
+
+  @keyframes wishScale {
+    0% { opacity:0; transform: scale(0.85); }
+    100% { opacity:1; transform: scale(1); }
+  }
+
+  @keyframes slowGlow {
+    0% { text-shadow: 0 0 5px rgba(255,217,168,0.2); }
+    100% { text-shadow: 0 0 18px rgba(255,217,168,0.8), 0 0 30px rgba(255,217,168,0.4); }
+  }
+
+  /* ---- Tree scene text ---- */
+  #treeText { position:absolute; left:8%; bottom:11%; text-align:left; max-width:82%; opacity:0; transition:opacity .8s ease, transform .8s ease; transform: translateY(10px); }
+  #treeText.show { opacity:1; transform: translateY(0); }
+  #treeText .eyebrow { font-style:italic; font-size:13px; color:#9a7a58; margin-bottom:4px; display:block; letter-spacing:0.5px; }
+  #treeText .title { font-family:'Dancing Script', cursive; font-weight:700; font-size:48px; color:#7a1230; line-height:1; text-shadow:0 2px 8px rgba(122,18,48,0.15); }
+  #treeText .subtitle { font-style:italic; font-size:13px; color:#8a6a52; margin-top:8px; display:block; line-height:1.4; }
+
+  /* ---- Ending Text ---- */
+  #endingText {
+    position: absolute; bottom: 4.5%; width: 100%; text-align: center;
+    font-style: italic; font-size: 13px; color: #7a1230; opacity: 0;
+    transition: opacity 1.2s ease; letter-spacing: 1px;
+  }
+  #endingText.show { opacity: 0.85; }
+
+  #replayBtn { 
+    position:absolute; bottom:20px; right:20px; opacity:0; pointer-events:none; transition:all .4s ease;
+    background:rgba(255,255,255,.75); border:1px solid rgba(122,18,48,.3); color:#7a1230;
+    font-size:12px; padding:9px 16px; border-radius:20px; cursor:pointer; backdrop-filter: blur(8px);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  }
+  #replayBtn:hover { background:rgba(255,255,255,.95); transform: scale(1.05); }
+  #replayBtn.show { opacity:1; pointer-events:auto; }
+</style>
+</head>
+<body>
+
+<div id="loader">Preparing your surprise...</div>
+
+<div id="stage">
+  <button id="fullscreenBtn" class="control-btn" title="Toggle Fullscreen">⛶</button>
+  <button id="musicBtn" class="control-btn" title="Toggle Music">🎵</button>
+
+  <canvas id="c"></canvas>
+
+  <div id="aimTop"><span>a little something, for you</span></div>
+  <div id="aimBottom">
+    <div class="title" id="aimTitle">A little surprise awaits...</div>
+  </div>
+  <div id="hint">tap the balloon</div>
+
+  <div class="layer" id="sceneWish">
+    <div class="eyebrow">make a wish, Pranami…</div>
+    <div class="title">Happy<br>Birthday</div>
+    <svg width="140" height="18" viewBox="0 0 140 18"><path d="M4 10 Q 40 2, 70 9 T 136 8" stroke="#ffd166" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+    <div class="name">PRANAMI</div>
+    <div class="subtitle">to someone worth celebrating</div>
+  </div>
+
+  <div id="treeText">
+    <span class="eyebrow">and... make it count</span>
+    <div class="title">Happy<br>Birthday</div>
+    <span class="subtitle">Wishing you happiness today and always.</span>
+  </div>
+
+  <div id="endingText">Have a beautiful year ahead.</div>
+
+  <button id="replayBtn">↺ replay</button>
+</div>
+
+<script>
+// Hide loader after 1s
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('hidden');
+  }, 1000);
+});
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W, H, DPR;
+
+function resize(){
+  const stage = document.getElementById('stage');
+  W = stage.clientWidth; H = stage.clientHeight;
+  DPR = Math.min(window.devicePixelRatio||1, 2);
+  canvas.width = W*DPR; canvas.height = H*DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+resize();
+window.addEventListener('resize', resize);
+
+const aimTop = document.getElementById('aimTop');
+const hint = document.getElementById('hint');
+const sceneWish = document.getElementById('sceneWish');
+const treeText = document.getElementById('treeText');
+const endingText = document.getElementById('endingText');
+const replayBtn = document.getElementById('replayBtn');
+const musicBtn = document.getElementById('musicBtn');
+const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+const PALETTE = {
+  cream:'#f7e3c8',
+  balloon:'#e0345c',
+  balloonHi:'#ff9bb0',
+  colors:['#e8628f','#d94f7c','#f0a15c','#e8c15a','#c94a68','#e07aa0']
+};
+
+let scene = 'aim';
+let now = 0;
+let shakeTime = 0;
+
+// Web Audio API Melody Generator
+let audioCtx = null;
+let isMuted = true;
+let noteIndex = 0;
+let nextNoteTime = 0;
+const melody = [261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 293.66, 349.23, 440.00, 523.25, 440.00, 349.23];
+
+function playNote() {
+  if (!audioCtx || isMuted) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.value = melody[noteIndex % melody.length];
+  gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.8);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.8);
+  noteIndex++;
+}
+
+musicBtn.addEventListener('click', () => {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  isMuted = !isMuted;
+  musicBtn.style.opacity = isMuted ? '0.5' : '1.0';
+});
+
+fullscreenBtn.addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(()=>{});
+  } else {
+    document.exitFullscreen().catch(()=>{});
+  }
+});
+
+// Floating ambient particles
+let ambient = [];
+function initAmbient(n){
+  ambient = [];
+  for(let i=0;i<n;i++){
+    ambient.push({
+      x: Math.random()*W, y: H + Math.random()*H,
+      s: 3+Math.random()*5, spd: .2+Math.random()*.35,
+      drift: (Math.random()-.5)*.3, rot: Math.random()*Math.PI*2,
+      rotSpd: (Math.random()-.5)*0.03, alpha: .25+Math.random()*.35,
+      type: Math.random() < 0.6 ? 'petal' : 'sparkle',
+      color: PALETTE.colors[Math.floor(Math.random()*PALETTE.colors.length)]
+    });
+  }
+}
+initAmbient(18);
+
+function drawAmbient(dt){
+  ctx.save();
+  for(const p of ambient){
+    p.y -= p.spd*dt*0.06; 
+    p.x += Math.sin(now/700 + p.y*0.01)*0.35 + p.drift*dt*0.06;
+    p.rot += p.rotSpd;
+    if(p.y < -20){ p.y = H+20; p.x = Math.random()*W; }
+    ctx.globalAlpha = p.alpha;
+    if (p.type === 'petal') drawPetal(p.x, p.y, p.s, p.color, p.rot);
+    else drawStar(p.x, p.y, p.s * 0.8, '#fff5e6');
+  }
+  ctx.restore();
+}
+
+function drawPetal(x, y, size, color, rotation = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (rotation) ctx.rotate(rotation);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, -size);
+  ctx.quadraticCurveTo(size*0.8, -size*0.2, 0, size);
+  ctx.quadraticCurveTo(-size*0.8, -size*0.2, 0, -size);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawBlossom(x, y, size, color, rotation = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (rotation) ctx.rotate(rotation);
+  ctx.fillStyle = color;
+  for (let i = 0; i < 5; i++) {
+    ctx.beginPath();
+    ctx.ellipse(0, -size*0.5, size*0.35, size*0.55, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.rotate((Math.PI * 2) / 5);
+  }
+  ctx.fillStyle = '#fff5e6';
+  ctx.beginPath();
+  ctx.arc(0, 0, size*0.25, 0, Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawStar(x, y, r, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (let i = 0; i < 4; i++) {
+    ctx.lineTo(0, -r);
+    ctx.quadraticCurveTo(0, 0, r, 0);
+    ctx.rotate(Math.PI / 2);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function paintCreamBg(){
+  const g = ctx.createRadialGradient(W/2, H*0.35, 10, W/2, H*0.35, H*0.85);
+  g.addColorStop(0, '#fffaf0');
+  g.addColorStop(0.5, '#f7e3c8');
+  g.addColorStop(1, '#ecc9a3');
+  ctx.fillStyle = g;
+  ctx.fillRect(0,0,W,H);
+}
+
+// ================= AIM SCENE =================
+const balloon = { x:0, y:0, r:0, alive:true };
+let aimPhase = 'idle';
+let phaseStart = 0;
+let burstParticles = [];
+
+function setupAim(){
+  balloon.x = W/2; balloon.y = H*0.32; balloon.r = Math.min(W,H)*0.085; balloon.alive = true;
+  aimPhase = 'idle';
+  burstParticles = [];
+  aimTop.style.opacity = 0;
+  hint.style.opacity = .8;
+}
+
+function tryPopAt(px, py){
+  if (aimPhase !== 'idle' || !balloon.alive) return;
+  const bob = Math.sin(now/400)*5;
+  const dx = px - balloon.x, dy = py - (balloon.y+bob);
+  if (Math.sqrt(dx*dx+dy*dy) <= balloon.r*1.4){
+    if (navigator.vibrate) navigator.vibrate(30);
+    shakeTime = 300;
+    aimTop.style.opacity = 1;
+    hint.style.opacity = 0;
+    popBalloon();
+    aimPhase = 'burst'; phaseStart = now;
+  }
+}
+
+function popBalloon(){
+  balloon.alive = false;
+  burstParticles = [];
+  // Confetti + mini balloon burst
+  for(let i=0; i<35; i++){
+    const ang = Math.random()*Math.PI*2;
+    const spd = 1.8 + Math.random()*4.0;
+    burstParticles.push({
+      x:balloon.x, y:balloon.y, 
+      vx:Math.cos(ang)*spd, vy:Math.sin(ang)*spd - 1.2,
+      rot: Math.random()*Math.PI*2, rotSpd: (Math.random()-.5)*0.15,
+      life:1, size:4+Math.random()*6, 
+      type: Math.random() < 0.3 ? 'miniBalloon' : (Math.random() < 0.6 ? 'petal' : 'star'),
+      color: PALETTE.colors[Math.floor(Math.random()*PALETTE.colors.length)]
+    });
+  }
+}
+
+function renderAim(dt){
+  paintCreamBg();
+  drawAmbient(dt);
+
+  const t = (now - phaseStart);
+
+  if (aimPhase === 'idle'){
+    const bob = Math.sin(now/400)*6;
+    const tilt = Math.sin(now/600)*0.05;
+    
+    // Soft balloon glow & ground shadow
+    ctx.save();
+    ctx.fillStyle = 'rgba(224, 52, 92, 0.12)';
+    ctx.beginPath();
+    ctx.arc(balloon.x, balloon.y+bob, balloon.r*1.6, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(100,60,30,0.1)';
+    ctx.beginPath();
+    ctx.ellipse(balloon.x, balloon.y+130, balloon.r*0.8, 8, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+
+    drawBalloon(balloon.x, balloon.y+bob, balloon.r, tilt);
+  }
+  else if (aimPhase === 'burst'){
+    const p = Math.min(t/900, 1);
+    
+    if (p < 0.6) {
+      ctx.save();
+      ctx.globalAlpha = (1 - p/0.6) * 0.6;
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(balloon.x, balloon.y, balloon.r * (1 + p*3.2), 0, Math.PI*2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    for(const pt of burstParticles){
+      pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.05; pt.rot += pt.rotSpd; pt.life = 1-p;
+    }
+    ctx.save();
+    for(const pt of burstParticles){
+      ctx.globalAlpha = Math.max(pt.life,0);
+      if (pt.type === 'miniBalloon') drawBalloon(pt.x, pt.y, pt.size*1.2, pt.rot);
+      else if (pt.type === 'petal') drawPetal(pt.x, pt.y, pt.size, pt.color, pt.rot);
+      else drawStar(pt.x, pt.y, pt.size, '#ffd166');
+    }
+    ctx.restore();
+    
+    if (p >= 1){
+      aimPhase = 'wipe'; phaseStart = now;
+      aimTop.style.opacity = 0;
+      document.getElementById('aimBottom').style.opacity = 0;
+    }
+  }
+  else if (aimPhase === 'wipe'){
+    const p = Math.min(t/500, 1);
+    const wipeAlpha = p<0.5 ? p/0.5 : 1-((p-0.5)/0.5);
+    ctx.save();
+    ctx.globalAlpha = wipeAlpha;
+    ctx.fillStyle = '#b8134f';
+    ctx.fillRect(0,0,W,H);
+    ctx.restore();
+    if (p>=1){
+      aimPhase='done';
+      goToWish();
+    }
+  }
+}
+
+function drawBalloon(x,y,r, tilt = 0){
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(tilt);
+  
+  ctx.strokeStyle='rgba(120,90,70,.4)'; ctx.lineWidth=1.5;
+  ctx.beginPath(); 
+  ctx.moveTo(0, r); 
+  ctx.quadraticCurveTo(Math.sin(now/300)*8, r+15, Math.sin(now/500)*4, r+32); 
+  ctx.stroke();
+
+  const grad = ctx.createRadialGradient(-r*0.35, -r*0.4, 3, 0, 0, r*1.3);
+  grad.addColorStop(0, PALETTE.balloonHi);
+  grad.addColorStop(0.8, PALETTE.balloon);
+  grad.addColorStop(1, '#b8134f');
+  
+  ctx.fillStyle = grad;
+  ctx.beginPath(); ctx.ellipse(0,0, r*0.85, r, 0,0,Math.PI*2); ctx.fill();
+
+  ctx.fillStyle = PALETTE.balloon;
+  ctx.beginPath();
+  ctx.moveTo(-4,r-2); ctx.lineTo(4,r-2); ctx.lineTo(0,r+7); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+// ================= WISH SCENE =================
+function goToWish(){
+  scene = 'wish';
+  canvas.style.opacity = 0;
+  sceneWish.classList.add('show');
+  setTimeout(()=>{ goToTree(); }, 2500);
+}
+
+// ================= TREE SCENE =================
+let treeStart = 0;
+let blossomsBloomed = [];
+let fallingPetals = [];
+
+function goToTree(){
+  scene = 'tree'; treeStart = now;
+  sceneWish.classList.remove('show');
+  blossomsBloomed = [];
+  fallingPetals = [];
+  canvas.style.opacity = 1;
+  treeText.classList.remove('show');
+  endingText.classList.remove('show');
+  setTimeout(()=>{ treeText.classList.add('show'); }, 1800);
+  setTimeout(()=>{ endingText.classList.add('show'); }, 4800);
+  setTimeout(()=>{ replayBtn.classList.add('show'); }, 5200);
+}
+
+function drawBranch(x, y, length, angle, width, progress) {
+  if (progress <= 0) return;
+  
+  ctx.save();
+  ctx.beginPath();
+  ctx.lineWidth = width;
+  ctx.strokeStyle = '#2b2013';
+  ctx.lineCap = 'round';
+  ctx.moveTo(x, y);
+
+  const currentLength = length * Math.min(progress, 1);
+  const endX = x + Math.cos(angle) * currentLength;
+  const endY = y + Math.sin(angle) * currentLength;
+  
+  ctx.quadraticCurveTo(x + Math.cos(angle+0.2)*currentLength*0.5, y + Math.sin(angle+0.2)*currentLength*0.5, endX, endY);
+  ctx.stroke();
+
+  if (progress > 0.8 && length > 15) {
+    const subProgress = (progress - 0.3) / 0.7;
+    drawBranch(endX, endY, length * 0.73, angle - 0.42, width * 0.68, subProgress);
+    drawBranch(endX, endY, length * 0.73, angle + 0.42, width * 0.68, subProgress);
+  }
+  ctx.restore();
+}
+
+function renderTree(dt){
+  paintCreamBg();
+  drawAmbient(dt);
+
+  const t = now - treeStart;
+  const trunkBaseX = W/2, trunkBaseY = H*0.85;
+  const canopyCenterY = H*0.40;
+  const canopyScale = Math.min(W,H)*0.28;
+
+  // Tree Ground Shadow
+  ctx.save();
+  ctx.fillStyle = 'rgba(70,45,20,0.12)';
+  ctx.beginPath();
+  ctx.ellipse(trunkBaseX, trunkBaseY+4, canopyScale*0.9, 12, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+
+  // Growing Trunk
+  const trunkP = Math.min(t/800, 1);
+  const trunkTopY = trunkBaseY - (trunkBaseY - canopyCenterY - canopyScale*0.1) * trunkP;
+  
+  ctx.save();
+  ctx.strokeStyle = '#2b2013'; ctx.lineWidth = 8; ctx.lineCap='round';
+  ctx.beginPath();
+  ctx.moveTo(trunkBaseX, trunkBaseY);
+  ctx.quadraticCurveTo(trunkBaseX+3, (trunkBaseY+trunkTopY)/2, trunkBaseX, trunkTopY);
+  ctx.stroke();
+  ctx.restore();
+
+  if (trunkP >= 1){
+    const branchP = Math.min((t-800)/900, 1);
+    drawBranch(trunkBaseX, trunkTopY, canopyScale * 0.46, -Math.PI/2 - 0.35, 5.5, branchP);
+    drawBranch(trunkBaseX, trunkTopY, canopyScale * 0.46, -Math.PI/2 + 0.35, 5.5, branchP);
+
+    const bloomStart = 1700;
+    const bloomP = Math.min(Math.max(t-bloomStart,0)/2200, 1);
+    const targetCount = Math.floor(bloomP*150);
+
+    while (blossomsBloomed.length < targetCount){
+      const u = (Math.random()*2-1)*1.08;
+      const v = (Math.random()*2-1)*1.08;
+      if (u*u + v*v <= 1) {
+        blossomsBloomed.push({
+          x: trunkBaseX + u*canopyScale,
+          y: canopyCenterY + v*canopyScale*0.9,
+          r: 5+Math.random()*7, rot: Math.random()*Math.PI*2,
+          type: Math.random() < 0.65 ? 'blossom' : 'petal',
+          color: PALETTE.colors[Math.floor(Math.random()*PALETTE.colors.length)],
+          born: now
+        });
+      }
+    }
+
+    ctx.save();
+    for(const b of blossomsBloomed){
+      const age = Math.min((now-b.born)/350, 1);
+      const easeAge = Math.sin(age * Math.PI / 2);
+      const sway = Math.sin(now/600 + b.x)*1.8;
+      ctx.globalAlpha = age;
+      if (b.type === 'blossom') drawBlossom(b.x + sway, b.y, b.r * easeAge, b.color, b.rot);
+      else drawPetal(b.x + sway, b.y, b.r * easeAge, b.color, b.rot);
+    }
+    ctx.restore();
+
+    // Falling Petals
+    if (bloomP > 0.4 && Math.random() < 0.15) {
+      fallingPetals.push({
+        x: trunkBaseX + (Math.random()*2-1)*canopyScale,
+        y: canopyCenterY + (Math.random()-.5)*canopyScale,
+        s: 3+Math.random()*4, vy: 0.6+Math.random()*0.8,
+        vx: (Math.random()-.5)*0.5, rot: Math.random()*Math.PI*2,
+        color: PALETTE.colors[Math.floor(Math.random()*PALETTE.colors.length)]
+      });
+    }
+
+    ctx.save();
+    for(let i=fallingPetals.length-1; i>=0; i--){
+      const p = fallingPetals[i];
+      p.y += p.vy; p.x += Math.sin(now/400 + p.y*0.02)*0.6 + p.vx;
+      p.rot += 0.02;
+      drawPetal(p.x, p.y, p.s, p.color, p.rot);
+      if (p.y > H + 20) fallingPetals.splice(i, 1);
+    }
+    ctx.restore();
+  }
+}
+
+// ================= MAIN LOOP =================
+function loop(t){
+  now = t;
+  const dt = 16.6;
+
+  // Sound loop generator
+  if (now > nextNoteTime) {
+    playNote();
+    nextNoteTime = now + 400;
+  }
+
+  ctx.save();
+  if (shakeTime > 0) {
+    shakeTime -= dt;
+    ctx.translate((Math.random()-.5)*4, (Math.random()-.5)*4);
+  }
+
+  if (scene==='aim') renderAim(dt);
+  else if (scene==='tree') renderTree(dt);
+
+  ctx.restore();
+  requestAnimationFrame(loop);
+}
+
+function fullReset(){
+  scene='aim';
+  setupAim();
+  canvas.style.opacity = 1;
+  sceneWish.classList.remove('show');
+  treeText.classList.remove('show');
+  endingText.classList.remove('show');
+  replayBtn.classList.remove('show');
+  document.getElementById('aimBottom').style.opacity = 1;
+  hint.style.opacity = .8;
+}
+
+canvas.addEventListener('pointermove', (e) => {
+  if (scene !== 'aim' || aimPhase !== 'idle' || !balloon.alive) {
+    canvas.style.cursor = 'default';
+    return;
+  }
+  const rect = canvas.getBoundingClientRect();
+  const px = e.clientX - rect.left, py = e.clientY - rect.top;
+  const bob = Math.sin(now/400)*6;
+  const dx = px - balloon.x, dy = py - (balloon.y+bob);
+  canvas.style.cursor = (Math.sqrt(dx*dx + dy*dy) <= balloon.r * 1.4) ? 'pointer' : 'default';
+});
+
+canvas.addEventListener('pointerdown', (e)=>{
+  if (scene!=='aim') return;
+  const rect = canvas.getBoundingClientRect();
+  tryPopAt(e.clientX - rect.left, e.clientY - rect.top);
+});
+
+replayBtn.addEventListener('click', fullReset);
+
+setupAim();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
